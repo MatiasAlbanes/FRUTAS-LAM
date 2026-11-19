@@ -1,14 +1,14 @@
 ﻿id;producto;unidad;cantidad_mayorista;precio_mayorista;total_mayorista;cantidad_minorista;precio_minorista;total_minorista;precio_presentacion;foto;presentacion
-nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;13150.0;131500.0;1.0;13600.0;13600.0;13150.0;assets/productos/nuez-mariposa-blanca-partida-a-mano.webp;Caja x 10 kg
-nuez-cuartos-blanca;Nuez Cuartos Blanca;kg;10.0;12100.0;121000.0;1.0;12500.0;12500.0;12100.0;assets/productos/nuez-cuarto-extra-light.webp;Caja x 10 kg
+nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;13350.0;133500.0;1.0;13900.0;13900.0;13350.0;assets/productos/nuez-mariposa-blanca-partida-a-mano.webp;Caja x 10 kg
+nuez-cuartos-blanca;Nuez Cuartos Blanca;kg;10.0;12300.0;123000.0;1.0;12700.0;12700.0;12300.0;assets/productos/nuez-cuarto-extra-light.webp;Caja x 10 kg
 nuez-mariposa-ambar-light;Nuez Mariposa Ámbar-Light;kg;10.0;9900.0;99000.0;1.0;10500.0;10500.0;9900.0;assets/productos/nuez-mariposa-ambar-light.webp;Caja x 10 kg
-nuez-mariposa-light;Nuez Mariposa Light;kg;10.0;12200.0;122000.0;1.0;12700.0;12700.0;12200.0;assets/productos/nuez-mariposa-light.webp;Caja x 10 kg
+nuez-mariposa-light;Nuez Mariposa Light;kg;10.0;12300.0;123000.0;1.0;12700.0;12700.0;12300.0;assets/productos/nuez-mariposa-light.webp;Caja x 10 kg
 almendra-marinada-3-4;Almendra Marinada N° 3/4;kg;10.0;19600.0;196000.0;1.0;20200.0;20200.0;19600.0;assets/productos/almendra-marinada-3.webp?v=original-centrada-20261106;Caja x 10 kg
 almendra-marinada-5-6;Almendra Marinada N° 5/6;kg;10.0;21100.0;211000.0;1.0;21600.0;21600.0;21100.0;assets/productos/almendra-marinada-6.webp?v=original-centrada-20261106;Caja x 10 kg
 almendra-guara-3-4;Almendra Guara N° 3/4;kg;10.0;19100.0;191000.0;1.0;19600.0;19600.0;19100.0;assets/productos/almendra-guara-n3.webp?v=original-centrada-20261106;Caja x 10 kg
 almendra-guara-6;Almendra Guara N° 6;kg;10.0;22070.0;220700.0;1.0;22600.0;22600.0;22070.0;assets/productos/almendra-guara-6.webp?v=original-centrada-20261106;Caja x 10 kg
-almendra-partida;Almendra Partida;kg;10.0;15350.0;153500.0;1.0;15550.0;15550.0;15350.0;assets/productos/almendra-partida.webp?v=original-centrada-20261106;Caja x 10 kg
-harina-de-almendra;Harina de Almendra;kg;10.0;2700.0;27000.0;1.0;3300.0;3300.0;2700.0;assets/productos/harina-de-almendra-con-piel-70.webp?v=original-centrada-20261106;Caja x 10 kg
+almendra-partida;Almendra Partida;kg;10.0;15900.0;159000.0;1.0;16500.0;16500.0;15900.0;assets/productos/almendra-partida.webp?v=original-centrada-20261106;Caja x 10 kg
+harina-de-almendra;Harina de Almendra;kg;10.0;2500.0;25000.0;1.0;3000.0;3000.0;2500.0;assets/productos/harina-de-almendra-con-piel-70.webp?v=original-centrada-20261106;Caja x 10 kg
 aceituna-griega-1kg;Aceituna Griega Negra (1 kg);kg;1.0;9300.0;9300.0;1.0;9700.0;9700.0;9300.0;assets/productos/aceituna-negra-griega.webp;Presentación x 1 kg
 aceituna-griega-medio-kg;Aceituna Griega (Frasco 1/2 kg);frasco;1.0;6200.0;6200.0;1.0;6500.0;6500.0;6200.0;assets/productos/aceituna-negra-griega.webp;Frasco x 1/2 kg
 aceituna-griega-5kg;Aceituna Griega Negra (Balde 5 kg);balde;1.0;41500.0;41500.0;1.0;41500.0;41500.0;41500.0;assets/productos/aceituna-negra-griega.webp;Balde cerrado x 5 kg
@@ -40,4 +40,4 @@ mix-clasico-con-mani;Mix Clásico con Maní;kg;5.0;8900.0;44500.0;1.0;9300.0;930
 mix-patagonia;Mix Patagonia;kg;5.0;8700.0;43500.0;1.0;9200.0;9200.0;8700.0;assets/productos/mix-patagonia.webp;Bolsón x 5 kg
 mix-cervecero;Mix Cervecero;kg;5.0;5560.0;27800.0;1.0;6000.0;6000.0;5560.0;assets/productos/mix-cervecero.webp;Bolsón x 5 kg
 mix-frutal;Mix Frutal;kg;5.0;8900.0;44500.0;1.0;9300.0;9300.0;8900.0;assets/productos/mix-frutal.webp;Bolsón x 5 kg
-mix-europeo;Mix Europeo;kg;5.0;;;1.0;;;;assets/productos/mix-europeo.webp;Bolsón x 5 kg
+mix-europeo;Mix Europeo;kg;5.0;17600.0;88000.0;1.0;18000.0;18000.0;17600.0;assets/productos/mix-europeo.webp;Bolsón x 5 kg
