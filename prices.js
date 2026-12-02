@@ -72,7 +72,8 @@
   // Excepción comercial puntual: la Granola se carga en la planilla por kg, pero se vende
   // exclusivamente en bolsón de 20 kg. Solo afecta a este ID; el resto sigue la regla general.
   const WHOLESALE_PRESENTATION_OVERRIDES = Object.freeze({
-    'granola-artesanal': { quantity: 20, label: 'Bolsón x 20 kg' }
+    'granola-artesanal': { quantity: 20, label: 'Bolsón x 20 kg' },
+    'fruta-escurrida': { quantity: 5, label: 'Caja x 5 kg' }
   });
   function readPrices(csv, products, options = {}) {
     const [headers, ...rows] = parseCSV(csv);

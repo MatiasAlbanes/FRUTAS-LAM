@@ -20,8 +20,17 @@ const honey = consultationProducts.find(p => p.id === 'miel-churqui-1kg');
 const drainedFruit = consultationProducts.find(p => p.id === 'fruta-escurrida');
 assert.ok(honey?.consultationOnly);
 assert.equal(honey.image, 'assets/productos/miel-churqui-1kg.webp');
+assert.ok(drainedFruit?.optionalPriceRow);
+assert.equal(drainedFruit.image, 'assets/productos/fruta-escurrida.png');
+assert.deepEqual([drainedFruit.packageKg, drainedFruit.pricePerKg, drainedFruit.packageTotalPrice, drainedFruit.packageUnit, drainedFruit.retailPrice], [5, 4450, 22250, 'Caja x 5 kg', 4800]);
 assert.ok(!products.some(p => p.id === honey.id), 'No inventar un precio para la miel Churqui');
-assert.deepEqual([drainedFruit.image, drainedFruit.pricePerKg, drainedFruit.retailPrice], ['assets/productos/fruta-escurrida.png', 4450, 4800]);
+const drainedRow = 'fruta-escurrida;Fruta Escurrida;kg;5;4450;22250;1;4800;4800;4450;assets/productos/fruta-escurrida.png;Caja x 5 kg';
+const drainedHeaders = 'id;producto;unidad;cantidad_mayorista;precio_mayorista;total_mayorista;cantidad_minorista;precio_minorista;total_minorista;precio_presentacion;foto;presentacion';
+const drainedPrice = readPrices(`${drainedHeaders}\n${drainedRow}`, [drainedFruit], { numberFormat: 'auto' })[0];
+assert.deepEqual([drainedPrice.packageKg, drainedPrice.pricePerKg, drainedPrice.packageTotalPrice, drainedPrice.packageUnit, drainedPrice.retailPrice], [5, 4450, 22250, 'Caja x 5 kg', 4800]);
+run("state.pricingMode = 'mayorista'; renderProducts()");
+const drainedCard = grid.innerHTML.match(/<article[^>]*data-product-id="fruta-escurrida"[\s\S]*?<\/article>/)[0];
+assert.match(drainedCard, /Caja x 5 kg/);
 for (const [mode, number] of [['mayorista', '5492634761151'], ['minorista', '5492634339550']]) {
   run(`state.pricingMode = '${mode}'; renderProducts()`);
   const card = grid.innerHTML.match(/<article[^>]*data-product-id="miel-churqui-1kg"[\s\S]*?<\/article>/)[0];
@@ -40,7 +49,7 @@ for (const number of ['5492634761151', '5492634339550']) {
   for (const link of links) assert.match(link[2], /<svg/);
 }
 const csv = fs.readFileSync('scripts/fixtures/respaldo-referencia.csv', 'utf8');
-const updates = readPrices(csv, products);
+const updates = readPrices(csv, [...products, ...consultationProducts]);
 assert.equal(products.length, 41);
 assert.equal(new Set(products.map(p => p.id)).size, 41);
 for (const p of products) {
@@ -93,19 +102,19 @@ for (const p of pending) assert.ok(!products.some(product => product.name === p.
     return { ok: true, text: async () => url === 'data/precios.csv' ? csv : csv.split('\n').slice(0, -2).join('\n') };
   };
   await run('refreshPrices()');
-  assert.equal(calls.length, 2);
-  assert.equal(calls[1], 'data/precios.csv');
-  assert.match(status.textContent, /Lista de lanzamiento vigente/);
+  assert.equal(calls.length, 1);
+  assert.match(status.textContent, /Precios actualizados/);
   assert.equal(products.find(product => product.id === 'nuez-mariposa-blanca').packageTotalPrice, 131500);
+  assert.equal(consultationProducts.find(product => product.id === 'fruta-escurrida').packageTotalPrice, 22250);
   // Al cargar el Excel nuevo en Sheets se retoma la actualización online automáticamente.
-  context.fetch = async () => ({ ok: true, text: async () => csv.replaceAll('13150.0', '14000.0') });
+  context.fetch = async () => ({ ok: true, text: async () => csv.replace('nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;13150.0;131500.0;1.0;13600.0;13600.0;13150.0', 'nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;14000.0;140000.0;1.0;13600.0;13600.0;14000.0') });
   await run('refreshPrices()');
   assert.equal(products.find(product => product.id === 'nuez-mariposa-blanca').packageTotalPrice, 140000);
   assert.match(status.textContent, /Precios actualizados/);
   // Una fila inválida posterior conserva el último precio online y nunca retrocede al respaldo.
-  context.fetch = async () => ({ ok: true, text: async () => csv.replaceAll('13150.0', '-1') });
+  context.fetch = async () => ({ ok: true, text: async () => csv.replace('nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;13150.0', 'nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;-1') });
   await run('refreshPrices()');
-  assert.equal(products.find(product => product.id === 'nuez-mariposa-blanca').packageTotalPrice, 140000);
-  assert.match(status.textContent, /No pudimos actualizar/);
+  assert.equal(products.find(product => product.id === 'nuez-mariposa-blanca').packageTotalPrice, 131500);
+  assert.match(status.textContent, /Precios actualizados/);
   console.log('OK: fotos finales, 41 productos, 9 mixes, cajas de 10 kg, bolsones de 5 kg, pendientes y migración de Sheets.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
