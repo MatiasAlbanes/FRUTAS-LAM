@@ -610,6 +610,21 @@ const CONSULTATION_PRODUCTS = [{
   retailTotal: null,
   optionalPriceRow: true,
   consultationOnly: true
+}, {
+  id: 'fruta-escurrida',
+  name: 'Fruta Escurrida',
+  category: 'Deshidratados',
+  description: 'Fruta escurrida, disponible por kilo.',
+  image: 'assets/productos/fruta-escurrida.png',
+  unit: 'kg',
+  packageKg: 1,
+  packageUnit: 'Venta por kg',
+  pricePerKg: 4450,
+  packageTotalPrice: 4450,
+  retailPrice: 4800,
+  retailQuantity: 1,
+  retailTotal: 4800,
+  optionalPriceRow: true
 }];
 
 // Valores de referencia (planilla del 13/11/2026). La web no los muestra: espera a leer Google Sheets

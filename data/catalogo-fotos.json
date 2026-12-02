@@ -236,6 +236,22 @@
     "estado": "En catálogo"
   },
   {
+    "foto": "assets/productos/fruta-escurrida.png",
+    "original_final": "fruta-escurrida.png",
+    "productos": [
+      "fruta-escurrida"
+    ],
+    "estado": "En catálogo"
+  },
+  {
+    "foto": "assets/productos/fruta-escurrida.png",
+    "original_final": "fruta-escurrida.png",
+    "productos": [
+      "fruta-escurrida"
+    ],
+    "estado": "En catálogo"
+  },
+  {
     "foto": "assets/productos/mix-europeo.webp",
     "original_final": "Mix-Europeo.png",
     "productos": [

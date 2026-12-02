@@ -17,9 +17,11 @@ const products = everyProduct.filter(p => !p.optionalPriceRow);
 const consultationProducts = run('CONSULTATION_PRODUCTS');
 const allProducts = [...everyProduct, ...consultationProducts];
 const honey = consultationProducts.find(p => p.id === 'miel-churqui-1kg');
+const drainedFruit = consultationProducts.find(p => p.id === 'fruta-escurrida');
 assert.ok(honey?.consultationOnly);
 assert.equal(honey.image, 'assets/productos/miel-churqui-1kg.webp');
 assert.ok(!products.some(p => p.id === honey.id), 'No inventar un precio para la miel Churqui');
+assert.deepEqual([drainedFruit.image, drainedFruit.pricePerKg, drainedFruit.retailPrice], ['assets/productos/fruta-escurrida.png', 4450, 4800]);
 for (const [mode, number] of [['mayorista', '5492634761151'], ['minorista', '5492634339550']]) {
   run(`state.pricingMode = '${mode}'; renderProducts()`);
   const card = grid.innerHTML.match(/<article[^>]*data-product-id="miel-churqui-1kg"[\s\S]*?<\/article>/)[0];
@@ -73,7 +75,7 @@ for (const [id, values] of Object.entries(expected)) {
 }
 assert.equal(products.filter(p => p.category === 'Mixes').length, 9);
 const register = JSON.parse(fs.readFileSync('data/catalogo-fotos.json'));
-assert.equal(register.length, 47);
+assert.equal(register.length, 49);
 for (const p of register) {
   assert.ok(fs.existsSync(p.foto));
   for (const id of p.productos) assert.ok(allProducts.some(product => product.id === id));

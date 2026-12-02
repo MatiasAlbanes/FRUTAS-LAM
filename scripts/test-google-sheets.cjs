@@ -37,8 +37,9 @@ rows[0][column('precio_presentacion')] = '1400';
 const honeyRow = rows.find(r => r[0] === 'miel-churqui-1kg');
 const serialize = () => [headers, ...rows].map(r => r.join('\t')).join('\n');
 const modified = readPrices(serialize(), products, { numberFormat: 'auto' });
-assert.equal(modified[0].pricePerKg, 1400);
-assert.equal(modified[0].packageTotalPrice, 14000);
+const modifiedWalnut = modified.find(p => p.id === 'nuez-mariposa-blanca');
+assert.equal(modifiedWalnut.pricePerKg, 1400);
+assert.equal(modifiedWalnut.packageTotalPrice, 14000);
 // Las filas incompletas y los importes inválidos siguen rechazándose de forma atómica.
 const badRows = rows.map(r => [...r]);
 badRows[0][column('precio_presentacion')] = '-1';
