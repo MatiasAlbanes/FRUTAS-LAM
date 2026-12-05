@@ -1,8 +1,8 @@
 ﻿id;producto;unidad;cantidad_mayorista;precio_mayorista;total_mayorista;cantidad_minorista;precio_minorista;total_minorista;precio_presentacion;foto;presentacion
 nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;13800.0;138000.0;1.0;14200.0;14200.0;13800.0;assets/productos/nuez-mariposa-blanca-partida-a-mano.webp;Caja x 10 kg
-nuez-cuartos-blanca;Nuez Cuartos Blanca;kg;10.0;12900.0;129000.0;1.0;13400.0;13400.0;12900.0;assets/productos/nuez-cuarto-extra-light.webp;Caja x 10 kg
+nuez-cuartos-blanca;Nuez Cuartos Blanca;kg;10.0;12500.0;125000.0;1.0;13000.0;13000.0;12500.0;assets/productos/nuez-cuarto-extra-light.webp;Caja x 10 kg
 nuez-mariposa-ambar-light;Nuez Mariposa Ámbar-Light;kg;10.0;9900.0;99000.0;1.0;10500.0;10500.0;9900.0;assets/productos/nuez-mariposa-ambar-light.webp;Caja x 10 kg
-nuez-mariposa-light;Nuez Mariposa Light;kg;10.0;12900.0;129000.0;1.0;13400.0;13400.0;12900.0;assets/productos/nuez-mariposa-light.webp;Caja x 10 kg
+nuez-mariposa-light;Nuez Mariposa Light;kg;10.0;12500.0;125000.0;1.0;13000.0;13000.0;12500.0;assets/productos/nuez-mariposa-light.webp;Caja x 10 kg
 almendra-marinada-3-4;Almendra Marinada N° 3/4;kg;10.0;20100.0;201000.0;1.0;20600.0;20600.0;20100.0;assets/productos/almendra-marinada-3.webp?v=original-centrada-20261106;Caja x 10 kg
 almendra-marinada-5-6;Almendra Marinada N° 5/6;kg;10.0;21100.0;211000.0;1.0;21600.0;21600.0;21100.0;assets/productos/almendra-marinada-6.webp?v=original-centrada-20261106;Caja x 10 kg
 almendra-guara-3-4;Almendra Guara N° 3/4;kg;10.0;19100.0;191000.0;1.0;19600.0;19600.0;19100.0;assets/productos/almendra-guara-n3.webp?v=original-centrada-20261106;Caja x 10 kg
@@ -22,7 +22,7 @@ miel-pura-campo-medio-kg;Miel Pura de Campo x 1/2 kg;frasco;1.0;4950.0;4950.0;1.
 granola-artesanal;Granola Artesanal;kg;20.0;4350.0;87000.0;1.0;4800.0;4800.0;4350.0;assets/productos/granola-clasica.webp;Bolsón x 20 kg
 ciruela-sin-carozo;Ciruela s/c (sin carozo);kg;10.0;6950.0;69500.0;1.0;7200.0;7200.0;6950.0;assets/productos/ciruela-dagen-sin-carozo-grande.webp;Caja x 10 kg
 pasa-jumbo;Pasa Jumbo de Uva;kg;10.0;4600.0;46000.0;1.0;5200.0;5200.0;4600.0;assets/productos/pasa-morocha-doble-jumbo.webp;Caja x 10 kg
-pasa-rubia-grande;Pasa Rubia Grande;kg;10.0;7700.0;77000.0;1.0;8100.0;8100.0;7700.0;assets/productos/pasa-rubia-grande.webp;Caja x 10 kg
+pasa-rubia-grande;Pasa Rubia Grande;kg;10.0;7900.0;79000.0;1.0;8400.0;8400.0;7900.0;assets/productos/pasa-rubia-grande.webp;Caja x 10 kg
 pasa-flame;Pasa Flame Mendocina;kg;10.0;3350.0;33500.0;1.0;3800.0;3800.0;3350.0;assets/productos/pasa-flame.webp;Caja x 10 kg
 banana-chips;Banana Chips Crocantes;kg;10.0;10700.0;107000.0;1.0;11200.0;11200.0;10700.0;assets/productos/chips-banana.webp;Caja x 10 kg
 higo-negro;Higo Negro Seco;kg;10.0;9500.0;95000.0;1.0;10000.0;10000.0;9500.0;assets/productos/higo.webp;Caja x 10 kg
