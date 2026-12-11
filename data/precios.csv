@@ -1,5 +1,5 @@
 ﻿id;producto;unidad;cantidad_mayorista;precio_mayorista;total_mayorista;cantidad_minorista;precio_minorista;total_minorista;precio_presentacion;foto;presentacion
-nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;13800.0;138000.0;1.0;14200.0;14200.0;13800.0;assets/productos/nuez-mariposa-blanca-partida-a-mano.webp;Caja x 10 kg
+nuez-mariposa-blanca;Nuez Mariposa Blanca (Partida a mano);kg;10.0;13800.0;138000.0;1.0;14300.0;14300.0;13800.0;assets/productos/nuez-mariposa-blanca-partida-a-mano.webp;Caja x 10 kg
 nuez-cuartos-blanca;Nuez Cuartos Blanca;kg;10.0;12500.0;125000.0;1.0;13000.0;13000.0;12500.0;assets/productos/nuez-cuarto-extra-light.webp;Caja x 10 kg
 nuez-mariposa-ambar-light;Nuez Mariposa Ámbar-Light;kg;10.0;9900.0;99000.0;1.0;10500.0;10500.0;9900.0;assets/productos/nuez-mariposa-ambar-light.webp;Caja x 10 kg
 nuez-mariposa-light;Nuez Mariposa Light;kg;10.0;12500.0;125000.0;1.0;13000.0;13000.0;12500.0;assets/productos/nuez-mariposa-light.webp;Caja x 10 kg
@@ -40,4 +40,4 @@ mix-clasico-con-mani;Mix Clásico con Maní;kg;5.0;8900.0;44500.0;1.0;9300.0;930
 mix-patagonia;Mix Patagonia;kg;5.0;8700.0;43500.0;1.0;9200.0;9200.0;8700.0;assets/productos/mix-patagonia.webp;Bolsón x 5 kg
 mix-cervecero;Mix Cervecero;kg;5.0;5560.0;27800.0;1.0;6000.0;6000.0;5560.0;assets/productos/mix-cervecero.webp;Bolsón x 5 kg
 mix-frutal;Mix Frutal;kg;5.0;8900.0;44500.0;1.0;9300.0;9300.0;8900.0;assets/productos/mix-frutal.webp;Bolsón x 5 kg
-mix-europeo;Mix Europeo;kg;5.0;17600.0;88000.0;1.0;18000.0;18000.0;17600.0;assets/productos/mix-europeo.webp;Bolsón x 5 kg
+mix-europeo;Mix Europeo;kg;5.0;17800.0;89000.0;1.0;18300.0;18300.0;17800.0;assets/productos/mix-europeo.webp;Bolsón x 5 kg
