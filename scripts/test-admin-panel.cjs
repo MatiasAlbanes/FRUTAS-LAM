@@ -16,6 +16,8 @@ function createMemoryStorage() {
 const baseCatalogJson = fs.readFileSync('data/catalogo-base.json', 'utf8');
 const baseCatalog = JSON.parse(baseCatalogJson);
 assert.equal(baseCatalog.length, 44, 'catalogo-base.json debe contener los 44 productos');
+const pricesConfigSrc = fs.readFileSync('prices-config.js', 'utf8');
+assert.ok(!pricesConfigSrc.includes('docs.google.com/spreadsheets'), 'prices-config.js no debe tener Google Sheets vinculado');
 
 // 1. Probar supabase-client.js en modo local + modo Supabase simulado
 const storage = createMemoryStorage();

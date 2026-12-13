@@ -807,13 +807,13 @@ async function refreshPrices() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeoutMs || 10000);
   try {
-    // 1. Si Supabase está configurado o hay ediciones locales del panel admin, leer catálogo en vivo.
+    // 1. Fuente principal y única en producción: panel de administración (Supabase o edición local).
     if (store && (store.isSupabaseConfigured() || store.hasLocalCatalogChanges())) {
       const [{ products, source }, settings] = await Promise.all([
         store.fetchProducts({ includeInactive: false }),
         store.fetchSettings()
       ]);
-      if (Array.isArray(products) && products.length > 0) {
+      if (Array.isArray(products)) {
         liveCatalogProducts = products;
         pricesReady = true;
         applyLiveStoreSettings(settings);
@@ -826,8 +826,8 @@ async function refreshPrices() {
         updateCartUI();
         lastPriceSync = new Date();
         lastPriceSource = source;
-        return;
       }
+      return;
     }
 
     // 2. Respaldo / flujo clásico por planilla CSV (Google Sheets o data/precios.csv).
@@ -841,7 +841,7 @@ async function refreshPrices() {
     let updates;
     let source = config.csvUrl ? 'online' : 'local';
     try {
-      updates = await readSource(config.csvUrl || 'data/precios.csv', config.csvUrl ? config.numberFormat : undefined);
+      updates = await readSource(config.csvUrl || 'data/precios.csv', config.numberFormat);
     } catch (error) {
       // La hoja anterior todavía puede tener productos retirados o no incluir las altas.
       // Usar la lista de lanzamiento solo antes de recibir una actualización válida.
