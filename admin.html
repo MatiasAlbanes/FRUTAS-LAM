@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#241710">
+  <title>Panel de Administración · Frutas LAM</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="assets/logo-lam.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=20261213">
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">Saltar al contenido principal</a>
+
+  <!-- ==================== PANTALLA DE INICIO DE SESIÓN (MODO SUPABASE) ==================== -->
+  <main id="authScreen" class="auth-screen" hidden>
+    <section class="auth-card" aria-labelledby="authTitle">
+      <div class="auth-brand">
+        <img src="assets/logo-lam.png" alt="Frutas LAM" width="52" height="52">
+        <div>
+          <p class="auth-eyebrow" translate="no">FRUTAS LAM</p>
+          <h1 id="authTitle">Panel de administración</h1>
+        </div>
+      </div>
+
+      <p class="auth-lead">Ingresá con tu cuenta para editar precios, presentaciones, stock y fotos del catálogo.</p>
+
+      <form id="loginForm" class="auth-form" novalidate>
+        <div class="field">
+          <label for="loginEmail">Usuario</label>
+          <input
+            type="text"
+            id="loginEmail"
+            name="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="Tu nombre de usuario…"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Contraseña</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Tu contraseña…"
+              required
+            >
+            <button type="button" id="togglePasswordBtn" class="btn-icon-inline" aria-label="Mostrar contraseña">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="loginError" class="inline-alert inline-alert-error" role="alert" hidden></div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg btn-block">
+          <span>Entrar al panel</span>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="index.html" class="text-link">← Volver a la tienda</a>
+        <button type="button" id="resetOverrideFromLoginBtn" class="text-link-muted" hidden>Cambiar configuración de Supabase</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== APLICACIÓN PRINCIPAL DEL PANEL ==================== -->
+  <div id="adminApp" class="admin-shell" hidden>
+
+    <!-- Barra lateral (Desktop) -->
+    <aside class="sidebar" aria-label="Menú de administración">
+      <div class="sidebar-head">
+        <a href="admin.html" class="sidebar-brand">
+          <img src="assets/logo-lam.png" alt="Logo Frutas LAM" width="40" height="40">
+          <div>
+            <strong translate="no">FRUTAS LAM</strong>
+            <span>Panel de gestión</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Secciones del panel">
+        <button type="button" class="nav-btn active" data-view="products" aria-current="page">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+          </svg>
+          <span>Productos y precios</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="bulk">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <line x1="19" y1="5" x2="5" y2="19"/>
+            <circle cx="6.5" cy="6.5" r="2.5"/>
+            <circle cx="17.5" cy="17.5" r="2.5"/>
+          </svg>
+          <span>Aumento por %</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <span>Mi negocio y listas</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="connection-pill" id="connectionPill">
+          <span class="status-dot" id="connectionDot" aria-hidden="true"></span>
+          <div class="connection-pill-text">
+            <strong id="connectionTitle">Modo prueba local</strong>
+            <span id="connectionSubtitle">Guardado en este navegador</span>
+          </div>
+        </div>
+
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="sidebar-action-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          <span>Ver tienda en vivo</span>
+        </a>
+
+        <button type="button" id="logoutBtn" class="sidebar-action-btn" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Cabecera móvil -->
+    <header class="mobile-header">
+      <div class="mobile-brand">
+        <img src="assets/logo-lam.png" alt="Frutas LAM" width="32" height="32">
+        <div>
+          <strong translate="no">FRUTAS LAM</strong>
+          <span id="mobileConnectionLabel">Modo prueba local</span>
+        </div>
+      </div>
+      <div class="mobile-header-actions">
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Ver tienda</a>
+        <button type="button" id="mobileLogoutBtn" class="btn btn-ghost btn-sm" hidden>Salir</button>
+      </div>
+    </header>
+
+    <!-- Área de contenido principal -->
+    <main id="mainContent" class="main-area" tabindex="-1">
+
+      <!-- Banner discreto en modo prueba local -->
+      <div id="localModeBanner" class="mode-banner" hidden>
+        <div class="mode-banner-copy">
+          <strong>Estás en modo prueba local.</strong>
+          <span>Podés probar todo (cambiar precios, sumar productos y fotos) y verlo en tu tienda en este navegador. Cuando conectes Supabase, los cambios se publicarán en vivo para todos tus clientes.</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="openSupabaseSetupBtn">Conectar Supabase…</button>
+      </div>
+
+      <!-- Banner si Supabase está conectado pero todavía sin productos -->
+      <div id="emptyCloudBanner" class="mode-banner mode-banner-info" hidden>
+        <div class="mode-banner-copy">
+          <strong>Tu base de datos en Supabase está vacía.</strong>
+          <span>Podés subir los 45 productos actuales de Frutas LAM en un solo toque para empezar a editarlos.</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="quickSeedBtn">Subir los 45 productos actuales</button>
+      </div>
+
+      <!-- ==================== VISTA 1: PRODUCTOS Y PRECIOS ==================== -->
+      <section id="view-products" class="admin-view" aria-labelledby="productsHeading">
+        <div class="page-head">
+          <div>
+            <h1 id="productsHeading">Productos y precios</h1>
+            <p class="page-subtitle">Tocá cualquier precio para cambiarlo rápido o entrá a editar foto y gramaje.</p>
+          </div>
+          <div class="page-head-actions">
+            <button type="button" id="refreshCatalogBtn" class="btn btn-secondary" title="Recargar catálogo">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+              <span>Actualizar</span>
+            </button>
+            <button type="button" id="addProductBtn" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              <span>Agregar producto</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumen accionable (cada tarjeta filtra la lista) -->
+        <div class="status-strip" role="group" aria-label="Filtros rápidos por estado">
+          <button type="button" class="stat-pill active" data-status-filter="all" aria-pressed="true">
+            <span class="stat-label">Todos los productos</span>
+            <strong class="stat-value" id="statTotal">0</strong>
+          </button>
+          <button type="button" class="stat-pill" data-status-filter="out_of_stock" aria-pressed="false">
+            <span class="stat-label">Sin stock</span>
+            <strong class="stat-value stat-warn" id="statOutOfStock">0</strong>
+          </button>
+          <button type="button" class="stat-pill" data-status-filter="hidden" aria-pressed="false">
+            <span class="stat-label">Ocultos</span>
+            <strong class="stat-value" id="statHidden">0</strong>
+          </button>
+          <button type="button" class="stat-pill" data-status-filter="no_retail" aria-pressed="false">
+            <span class="stat-label">Sin precio minorista</span>
+            <strong class="stat-value" id="statNoRetail">0</strong>
+          </button>
+        </div>
+
+        <!-- Barra de búsqueda y categorías -->
+        <div class="toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <label for="adminSearchInput" class="sr-only">Buscar producto</label>
+            <input type="search" id="adminSearchInput" placeholder="Buscar producto, categoría o presentación…" autocomplete="off">
+          </div>
+
+          <div class="category-chips" id="categoryFilterBar" role="group" aria-label="Filtrar por categoría">
+            <!-- Generado dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Tabla de edición rápida de precios -->
+        <div class="catalog-surface">
+          <div class="catalog-table-head" aria-hidden="true">
+            <span>Producto</span>
+            <span>Mayorista (total presentación)</span>
+            <span>Minorista (precio presentación)</span>
+            <span>Stock</span>
+            <span class="text-right">Acciones</span>
+          </div>
+
+          <div id="productsList" class="products-list" aria-live="polite">
+            <!-- Filas generadas dinámicamente -->
+          </div>
+
+          <div id="adminEmptyState" class="empty-box" hidden>
+            <p class="empty-title">No hay productos que coincidan con este filtro</p>
+            <p class="empty-desc">Probá limpiando la búsqueda o tocá "Agregar producto" para sumar uno nuevo.</p>
+            <button type="button" id="clearAdminFiltersBtn" class="btn btn-secondary">Ver todos los productos</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 2: AUMENTO MASIVO POR PORCENTAJE ==================== -->
+      <section id="view-bulk" class="admin-view" aria-labelledby="bulkHeading" hidden>
+        <div class="page-head">
+          <div>
+            <h1 id="bulkHeading">Aumento o descuento por porcentaje</h1>
+            <p class="page-subtitle">Actualizá toda la tienda o una categoría en segundos. Siempre ves el resultado antes de confirmar.</p>
+          </div>
+        </div>
+
+        <div class="bulk-layout">
+          <form id="bulkForm" class="panel-box bulk-controls" novalidate>
+            <div class="field">
+              <label for="bulkCategory">1. ¿A qué productos aplicar?</label>
+              <select id="bulkCategory" name="category">
+                <option value="all">Toda la tienda</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="bulkTarget">2. ¿Qué lista de precios actualizar?</label>
+              <select id="bulkTarget" name="target">
+                <option value="both">Mayorista y minorista</option>
+                <option value="wholesale">Solo mayorista</option>
+                <option value="retail">Solo minorista</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="bulkPercent">3. Porcentaje de ajuste (%)</label>
+              <div class="quick-chips" role="group" aria-label="Porcentajes rápidos">
+                <button type="button" class="chip-btn" data-percent="5">+5%</button>
+                <button type="button" class="chip-btn" data-percent="10">+10%</button>
+                <button type="button" class="chip-btn" data-percent="15">+15%</button>
+                <button type="button" class="chip-btn" data-percent="20">+20%</button>
+                <button type="button" class="chip-btn" data-percent="-5">-5%</button>
+                <button type="button" class="chip-btn" data-percent="-10">-10%</button>
+              </div>
+              <div class="input-with-suffix">
+                <input type="number" id="bulkPercent" step="0.5" value="10" inputmode="decimal" placeholder="Ej: 10">
+                <span class="input-suffix">%</span>
+              </div>
+              <p class="field-hint">Usá números positivos para aumentar (ej. 10) o negativos para rebajar (ej. -5). Los productos sin precio o en "Consultar" no se modifican.</p>
+            </div>
+
+            <div class="field">
+              <label for="bulkRounding">4. Redondeo prolijo de precios</label>
+              <select id="bulkRounding" name="rounding">
+                <option value="100" selected>Redondear al múltiplo de $100 más cercano</option>
+                <option value="50">Redondear al múltiplo de $50 más cercano</option>
+                <option value="10">Redondear al múltiplo de $10 más cercano</option>
+                <option value="500">Redondear al múltiplo de $500 más cercano</option>
+                <option value="0">Sin redondeo (exacto)</option>
+              </select>
+            </div>
+
+            <button type="submit" id="applyBulkBtn" class="btn btn-primary btn-lg btn-block">
+              Aplicar ajuste de precios
+            </button>
+          </form>
+
+          <div class="panel-box bulk-preview-box">
+            <div class="panel-box-head">
+              <h2>Vista previa antes de guardar</h2>
+              <span id="bulkAffectedBadge" class="meta-badge">0 productos</span>
+            </div>
+            <div class="bulk-preview-scroll">
+              <table class="preview-table">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Mayorista</th>
+                    <th>Minorista</th>
+                  </tr>
+                </thead>
+                <tbody id="bulkPreviewBody">
+                  <!-- Dinámico -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 3: MI NEGOCIO, LISTAS Y SUPABASE ==================== -->
+      <section id="view-settings" class="admin-view" aria-labelledby="settingsHeading" hidden>
+        <div class="page-head">
+          <div>
+            <h1 id="settingsHeading">Mi negocio, listas y conexión</h1>
+            <p class="page-subtitle">Editá tus números de WhatsApp, exportá listas para difusión o conectá Supabase.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <!-- Datos del comercio -->
+          <form id="settingsForm" class="panel-box" novalidate>
+            <div class="panel-box-head">
+              <h2>Datos de contacto y retiros</h2>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="setWhatsappWholesale">WhatsApp mayorista (con 549)</label>
+                <input type="tel" id="setWhatsappWholesale" inputmode="numeric" placeholder="5492634761151">
+              </div>
+              <div class="field">
+                <label for="setWhatsappRetail">WhatsApp minorista (con 549)</label>
+                <input type="tel" id="setWhatsappRetail" inputmode="numeric" placeholder="5492634339550">
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="setWholesalePickup">Punto de retiro mayorista</label>
+                <input type="text" id="setWholesalePickup" placeholder="Ingeniero Giagnoni, Junín">
+              </div>
+              <div class="field">
+                <label for="setRetailPickup">Punto de retiro minorista</label>
+                <input type="text" id="setRetailPickup" placeholder="9 de Julio 1189, Mendoza Ciudad">
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="setWholesaleMaps">Link de Google Maps mayorista</label>
+                <input type="url" id="setWholesaleMaps" placeholder="https://maps.app.goo.gl/…">
+              </div>
+              <div class="field">
+                <label for="setInstagramUser">Instagram</label>
+                <input type="text" id="setInstagramUser" placeholder="@lamfruts">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="setWholesaleBanner">Aviso en la barra mayorista de la tienda</label>
+              <textarea id="setWholesaleBanner" rows="2"></textarea>
+            </div>
+
+            <div class="field">
+              <label for="setRetailBanner">Aviso en la barra minorista de la tienda</label>
+              <textarea id="setRetailBanner" rows="2"></textarea>
+            </div>
+
+            <button type="submit" id="saveSettingsBtn" class="btn btn-primary">Guardar datos del negocio</button>
+          </form>
+
+          <!-- Herramientas de ventas + Supabase -->
+          <div class="settings-side">
+            <section class="panel-box">
+              <div class="panel-box-head">
+                <h2>Listas rápidas para vender</h2>
+              </div>
+              <p class="box-copy">Generá al instante la lista actualizada con todos tus precios vigentes para mandar por WhatsApp o abrir en Excel.</p>
+              <div class="stack-actions">
+                <button type="button" id="copyWaWholesaleBtn" class="btn btn-secondary btn-block">Copiar lista mayorista para WhatsApp</button>
+                <button type="button" id="copyWaRetailBtn" class="btn btn-secondary btn-block">Copiar lista minorista para WhatsApp</button>
+                <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-block">Descargar planilla CSV (Excel)</button>
+                <button type="button" id="exportJsonBtn" class="btn btn-ghost btn-block">Descargar copia de seguridad (JSON)</button>
+              </div>
+            </section>
+
+            <section class="panel-box" id="supabasePanelBox">
+              <div class="panel-box-head">
+                <h2>Conexión con Supabase (en vivo)</h2>
+                <span class="meta-badge" id="sbStatusBadge">Local</span>
+              </div>
+              <p class="box-copy" id="sbStatusDescription">
+                Conectá tu proyecto gratuito de Supabase para que cualquier precio o foto que subas se publique al instante en GitHub Pages.
+              </p>
+
+              <form id="supabaseConnectForm" class="sb-connect-form" novalidate>
+                <div class="field">
+                  <label for="sbUrlInput">Project URL de Supabase</label>
+                  <input type="url" id="sbUrlInput" spellcheck="false" placeholder="https://tuproyecto.supabase.co">
+                </div>
+                <div class="field">
+                  <label for="sbKeyInput">Clave pública (anon public key)</label>
+                  <input type="text" id="sbKeyInput" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6…">
+                  <p class="field-hint">Para dejarlo fijo para todos los visitantes, pegá estos dos datos también en <code>supabase-config.js</code>.</p>
+                </div>
+                <div class="inline-actions">
+                  <button type="submit" class="btn btn-primary">Guardar conexión</button>
+                  <button type="button" id="clearSbOverrideBtn" class="btn btn-ghost" hidden>Volver a modo local</button>
+                </div>
+              </form>
+
+              <hr class="hairline">
+
+              <div class="stack-actions">
+                <button type="button" id="seedSupabaseBtn" class="btn btn-secondary btn-block" hidden>Subir catálogo base (45 productos) a Supabase</button>
+                <button type="button" id="resetLocalBtn" class="btn btn-danger-outline btn-block" hidden>Restaurar catálogo local de fábrica</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Barra flotante inferior de cambios sin guardar -->
+    <div id="unsavedBar" class="unsaved-bar" role="region" aria-label="Cambios sin guardar" hidden>
+      <div class="unsaved-bar-info">
+        <strong id="unsavedCountText">1 precio modificado</strong>
+        <span>Todavía no se publicó en la tienda</span>
+      </div>
+      <div class="unsaved-bar-actions">
+        <button type="button" id="discardInlineBtn" class="btn btn-ghost-light">Descartar</button>
+        <button type="button" id="saveInlineBtn" class="btn btn-accent-light">Guardar cambios</button>
+      </div>
+    </div>
+
+    <!-- Navegación inferior fija (Mobile) -->
+    <nav class="mobile-bottom-nav" aria-label="Navegación rápida móvil">
+      <button type="button" class="bottom-nav-btn active" data-view="products" aria-current="page">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        <span>Productos</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="bulk">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <line x1="19" y1="5" x2="5" y2="19"/>
+          <circle cx="6.5" cy="6.5" r="2.5"/>
+          <circle cx="17.5" cy="17.5" r="2.5"/>
+        </svg>
+        <span>Aumento %</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span>Negocio</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL / DRAWER: AGREGAR O EDITAR PRODUCTO ==================== -->
+  <div id="productModalBackdrop" class="modal-backdrop" hidden></div>
+  <div id="productModal" class="product-drawer" role="dialog" aria-modal="true" aria-labelledby="productModalTitle" hidden>
+    <div class="drawer-header">
+      <div>
+        <h2 id="productModalTitle">Nuevo producto</h2>
+        <p id="productModalSubtitle" class="drawer-subtitle">Completá la foto, los gramajes y los precios.</p>
+      </div>
+      <button type="button" id="closeProductModalBtn" class="btn-close-modal" aria-label="Cerrar editor">&times;</button>
+    </div>
+
+    <form id="productForm" class="drawer-body" novalidate>
+      <input type="hidden" id="prodId">
+      <input type="hidden" id="prodSortOrder">
+
+      <!-- BLOQUE 1: FOTO DEL PRODUCTO -->
+      <fieldset class="form-section">
+        <legend>1. Foto del producto</legend>
+        <div class="photo-uploader">
+          <div class="photo-preview-frame" id="photoPreviewFrame">
+            <img id="prodPhotoPreview" src="" alt="Vista previa del producto" hidden>
+            <div id="photoPlaceholder" class="photo-placeholder">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              <span>Sin foto todavía</span>
+            </div>
+          </div>
+
+          <div class="photo-controls">
+            <label for="prodPhotoInput" class="btn btn-secondary btn-file-trigger">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span id="photoTriggerLabel">Elegir foto desde galería o PC</span>
+            </label>
+            <input type="file" id="prodPhotoInput" accept="image/*" class="sr-only">
+            <p class="field-hint" id="photoStatusText">Se optimiza automáticamente para cargar rápido en el celular (JPG, PNG o WebP).</p>
+            <div class="photo-secondary-actions">
+              <button type="button" id="removePhotoBtn" class="text-link-danger" hidden>Quitar foto</button>
+              <button type="button" id="togglePhotoUrlBtn" class="text-link-muted">Ingresar enlace de foto…</button>
+            </div>
+            <div id="photoUrlFieldWrap" class="field" hidden>
+              <label for="prodImageUrl">Ruta o URL de la foto</label>
+              <input type="text" id="prodImageUrl" placeholder="https://… o ruta de la foto">
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- BLOQUE 2: DATOS BÁSICOS -->
+      <fieldset class="form-section">
+        <legend>2. Datos del producto</legend>
+
+        <div class="field">
+          <label for="prodName">Nombre del producto <span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="prodName" required placeholder="Ej: Nuez Mariposa Blanca, Mix Tropical Premium…">
+          <span class="field-error" id="errProdName" hidden></span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="prodCategory">Categoría</label>
+            <select id="prodCategory">
+              <!-- Se llena dinámicamente -->
+            </select>
+          </div>
+          <div class="field" id="newCategoryWrap" hidden>
+            <label for="prodNewCategory">Nombre de la nueva categoría</label>
+            <input type="text" id="prodNewCategory" placeholder="Ej: Semillas, Sin TACC…">
+          </div>
+          <div class="field">
+            <label for="prodBadge">Etiqueta opcional</label>
+            <input type="text" id="prodBadge" placeholder="Ej: Nuevo, Oferta, Favorito…">
+          </div>
+        </div>
+
+        <div class="quick-chips badge-chips" role="group" aria-label="Etiquetas sugeridas">
+          <button type="button" class="chip-btn chip-sm" data-badge="">Sin etiqueta</button>
+          <button type="button" class="chip-btn chip-sm" data-badge="Nuevo">Nuevo</button>
+          <button type="button" class="chip-btn chip-sm" data-badge="Oferta">Oferta</button>
+          <button type="button" class="chip-btn chip-sm" data-badge="Favorito">Favorito</button>
+          <button type="button" class="chip-btn chip-sm" data-badge="Mendoza">Mendoza</button>
+        </div>
+
+        <div class="field">
+          <label for="prodDescription">Descripción breve (opcional)</label>
+          <textarea id="prodDescription" rows="2" placeholder="Ej: Partida a mano, calibre parejo y textura crocante…"></textarea>
+        </div>
+
+        <div class="switches-row">
+          <label class="toggle-card">
+            <input type="checkbox" id="prodActive" checked>
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-copy">
+              <strong>Visible en la tienda</strong>
+              <span>Si lo apagás, queda guardado oculto.</span>
+            </span>
+          </label>
+
+          <label class="toggle-card">
+            <input type="checkbox" id="prodInStock" checked>
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-copy">
+              <strong>Tiene stock disponible</strong>
+              <span>Si lo apagás, figura "Sin stock".</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- BLOQUE 3: PRESENTACIÓN Y PRECIO MAYORISTA -->
+      <fieldset class="form-section">
+        <legend>3. Venta mayorista</legend>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="prodWholesaleConsult">
+          <span>Mostrar "Consultar precio" por WhatsApp (sin precio publicado)</span>
+        </label>
+
+        <div class="field-row field-row-3">
+          <div class="field">
+            <label for="prodWholesaleContainer">Tipo de envase</label>
+            <select id="prodWholesaleContainer">
+              <option value="caja">Caja</option>
+              <option value="bolson">Bolsón</option>
+              <option value="bolsa">Bolsa</option>
+              <option value="balde">Balde cerrado</option>
+              <option value="frasco">Frasco</option>
+              <option value="botella">Botella</option>
+              <option value="bidon">Bidón</option>
+              <option value="paquete">Paquete</option>
+              <option value="granel">Presentación / Granel</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prodPackageKg">Cantidad / Gramaje</label>
+            <input type="number" id="prodPackageKg" step="0.01" min="0.01" inputmode="decimal" value="10">
+          </div>
+          <div class="field">
+            <label for="prodUnit">Unidad</label>
+            <select id="prodUnit">
+              <option value="kg">kg (kilos)</option>
+              <option value="g">g (gramos)</option>
+              <option value="litro">litro</option>
+              <option value="ml">ml</option>
+              <option value="frasco">frasco</option>
+              <option value="balde">balde</option>
+              <option value="unidad">unidad</option>
+              <option value="paquete">paquete</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="prodPackageUnit">Texto de presentación mayorista</label>
+          <input type="text" id="prodPackageUnit" placeholder="Ej: Caja x 10 kg, Bolsón x 5 kg, Frasco x 1/2 kg">
+        </div>
+
+        <div id="wholesalePriceFields" class="field-row">
+          <div class="field">
+            <label for="prodPackageTotalPrice">Precio TOTAL de la presentación ($)</label>
+            <div class="input-with-prefix">
+              <span class="input-prefix">$</span>
+              <input type="number" id="prodPackageTotalPrice" step="0.01" min="0" inputmode="decimal" placeholder="Ej: 13500">
+            </div>
+          </div>
+          <div class="field">
+            <label for="prodPricePerKg">Precio equivalente por <span id="wholesaleUnitRef">kg</span> ($)</label>
+            <div class="input-with-prefix">
+              <span class="input-prefix">$</span>
+              <input type="number" id="prodPricePerKg" step="0.01" min="0" inputmode="decimal" placeholder="Se calcula solo">
+            </div>
+          </div>
+        </div>
+
+        <p class="calc-summary" id="wholesaleCalcSummary"></p>
+      </fieldset>
+
+      <!-- BLOQUE 4: PRESENTACIÓN Y PRECIO MINORISTA -->
+      <fieldset class="form-section">
+        <legend>4. Venta minorista (gramaje y precio)</legend>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="prodRetailConsult">
+          <span>Mostrar "Consultar precio" por WhatsApp en minorista</span>
+        </label>
+
+        <div class="field">
+          <span class="field-sublabel">Atajos rápidos de gramaje:</span>
+          <div class="quick-chips" role="group" aria-label="Atajos de presentación minorista">
+            <button type="button" class="chip-btn chip-sm" data-retail-preset="100-g">100 g</button>
+            <button type="button" class="chip-btn chip-sm" data-retail-preset="250-g">250 g</button>
+            <button type="button" class="chip-btn chip-sm" data-retail-preset="500-g">500 g</button>
+            <button type="button" class="chip-btn chip-sm" data-retail-preset="1-kg">1 kg</button>
+            <button type="button" class="chip-btn chip-sm" data-retail-preset="1-frasco">Frasco x 500 g</button>
+            <button type="button" class="chip-btn chip-sm" data-retail-preset="1-unidad">1 unidad</button>
+          </div>
+        </div>
+
+        <div class="field-row field-row-3">
+          <div class="field">
+            <label for="prodRetailContainer">Tipo de envase</label>
+            <select id="prodRetailContainer">
+              <option value="bolsa">Bolsa</option>
+              <option value="paquete">Paquete</option>
+              <option value="granel">Venta por peso</option>
+              <option value="frasco">Frasco</option>
+              <option value="botella">Botella</option>
+              <option value="unidad">Unidad</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prodRetailQuantity">Gramaje / Cantidad</label>
+            <input type="number" id="prodRetailQuantity" step="0.01" min="0.01" inputmode="decimal" value="1">
+          </div>
+          <div class="field">
+            <label for="prodRetailUnit">Unidad</label>
+            <select id="prodRetailUnit">
+              <option value="g">g (gramos)</option>
+              <option value="kg" selected>kg (kilos)</option>
+              <option value="ml">ml</option>
+              <option value="litro">litro</option>
+              <option value="frasco">frasco</option>
+              <option value="balde">balde</option>
+              <option value="unidad">unidad</option>
+              <option value="paquete">paquete</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="prodRetailPresentation">Texto de presentación minorista</label>
+            <input type="text" id="prodRetailPresentation" placeholder="Ej: Bolsa x 250 g, Paquete x 500 g, 1 kg">
+          </div>
+          <div class="field" id="retailPriceFieldWrap">
+            <label for="prodRetailTotal">¿Cuánto cuesta esta presentación? ($)</label>
+            <div class="input-with-prefix">
+              <span class="input-prefix">$</span>
+              <input type="number" id="prodRetailTotal" step="0.01" min="0" inputmode="decimal" placeholder="Ej: 3500">
+            </div>
+          </div>
+        </div>
+
+        <p class="calc-summary" id="retailCalcSummary"></p>
+      </fieldset>
+
+      <!-- BLOQUE 5: VISTA PREVIA EN VIVO -->
+      <section class="form-section live-preview-section" aria-label="Vista previa en la tienda">
+        <div class="live-preview-head">
+          <h3>Así lo verán tus clientes</h3>
+          <div class="segmented-mini" role="group" aria-label="Modo de vista previa">
+            <button type="button" class="seg-btn active" data-preview-mode="mayorista">Mayorista</button>
+            <button type="button" class="seg-btn" data-preview-mode="minorista">Minorista</button>
+          </div>
+        </div>
+        <div id="liveCardPreview" class="live-card-preview">
+          <!-- Renderizado en vivo -->
+        </div>
+      </section>
+    </form>
+
+    <div class="drawer-footer">
+      <button type="button" id="deleteFromModalBtn" class="btn btn-danger-outline" hidden>Eliminar</button>
+      <div class="drawer-footer-right">
+        <button type="button" id="cancelProductModalBtn" class="btn btn-secondary">Cancelar</button>
+        <button type="submit" form="productForm" id="saveProductBtn" class="btn btn-primary">Guardar producto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DIÁLOGO DE CONFIRMACIÓN ==================== -->
+  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle">
+    <h3 id="confirmTitle">Confirmar acción</h3>
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button type="button" id="confirmCancelBtn" class="btn btn-secondary">Cancelar</button>
+      <button type="button" id="confirmOkBtn" class="btn btn-primary">Confirmar</button>
+    </div>
+  </dialog>
+
+  <!-- Toast de notificaciones -->
+  <div id="adminToastContainer" class="toast-stack" role="status" aria-live="polite"></div>
+
+  <script src="supabase-config.js?v=20261213"></script>
+  <script src="supabase-client.js?v=20261213"></script>
+  <script src="admin.js?v=20261213"></script>
+</body>
+</html>

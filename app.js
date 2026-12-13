@@ -728,6 +728,61 @@ let lastPriceSync = null;
 // Hasta leer la planilla (o su respaldo) no se muestra ningún importe: los valores escritos en este
 // archivo son solo de referencia y pueden estar desactualizados.
 let pricesReady = false;
+let liveCatalogProducts = null;
+let liveSettings = null;
+
+function getCatalogProducts() {
+  return liveCatalogProducts || [...PRODUCTS_DATA, ...CONSULTATION_PRODUCTS];
+}
+
+function escapeStoreHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function applyLiveStoreSettings(settings) {
+  if (!settings) return;
+  liveSettings = settings;
+  APP_CONFIG.whatsappNumber = settings.whatsappWholesale || APP_CONFIG.whatsappNumber;
+  APP_CONFIG.retailWhatsappNumber = settings.whatsappRetail || APP_CONFIG.retailWhatsappNumber;
+  APP_CONFIG.wholesalePickup = settings.wholesalePickup || APP_CONFIG.wholesalePickup;
+  APP_CONFIG.wholesaleMaps = settings.wholesaleMaps || APP_CONFIG.wholesaleMaps;
+  APP_CONFIG.retailPickup = settings.retailPickup || APP_CONFIG.retailPickup;
+  APP_CONFIG.pickupAddress = settings.retailPickup || APP_CONFIG.pickupAddress;
+  APP_CONFIG.instagramUser = settings.instagramUser || APP_CONFIG.instagramUser;
+  APP_CONFIG.instagramUrl = settings.instagramUrl || APP_CONFIG.instagramUrl;
+  const modeInfoText = document.getElementById('modeInfoText');
+  if (modeInfoText) {
+    modeInfoText.textContent = state.pricingMode === 'mayorista'
+      ? (settings.wholesaleBanner || modeInfoText.textContent)
+      : (settings.retailBanner || modeInfoText.textContent);
+  }
+  syncModeContact();
+}
+
+function syncDynamicCategoryTabs() {
+  const bar = typeof document.querySelector === 'function' ? document.querySelector('.catalog-filter-bar') : null;
+  if (!bar || typeof document.createElement !== 'function') return;
+  const products = getCatalogProducts();
+  const existing = new Set([...bar.querySelectorAll('.filter-tab')].map(btn => btn.dataset.filter));
+  const extraCategories = [...new Set(products.map(p => p.category).filter(Boolean))]
+    .filter(cat => !existing.has(cat));
+  extraCategories.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'filter-tab';
+    btn.dataset.filter = cat;
+    btn.setAttribute('aria-pressed', String(state.activeCategory === cat));
+    btn.textContent = cat;
+    btn.addEventListener('click', () => setCategory(cat));
+    bar.appendChild(btn);
+  });
+}
+
 function updatePriceSyncStatus(message, failed = false) {
   const status = document.getElementById('priceSyncStatus');
   if (status) {
@@ -748,9 +803,34 @@ async function refreshPrices() {
   let syncError = false;
   let usedFallback = false;
   const config = window.PRICES_CONFIG || {};
+  const store = window.FrutasLamStore;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeoutMs || 10000);
   try {
+    // 1. Si Supabase está configurado o hay ediciones locales del panel admin, leer catálogo en vivo.
+    if (store && (store.isSupabaseConfigured() || store.hasLocalCatalogChanges())) {
+      const [{ products, source }, settings] = await Promise.all([
+        store.fetchProducts({ includeInactive: false }),
+        store.fetchSettings()
+      ]);
+      if (Array.isArray(products) && products.length > 0) {
+        liveCatalogProducts = products;
+        pricesReady = true;
+        applyLiveStoreSettings(settings);
+        syncDynamicCategoryTabs();
+        state.cart.forEach(item => {
+          const product = getCatalogProducts().find(p => p.id === item.productId);
+          if (product) Object.assign(item, getProductPricing(product, item.mode));
+        });
+        renderProducts();
+        updateCartUI();
+        lastPriceSync = new Date();
+        lastPriceSource = source;
+        return;
+      }
+    }
+
+    // 2. Respaldo / flujo clásico por planilla CSV (Google Sheets o data/precios.csv).
     const readSource = async (url, numberFormat) => {
       const response = await fetch(url, {
         cache: 'no-store', signal: controller.signal, credentials: 'omit'
@@ -782,8 +862,8 @@ async function refreshPrices() {
     });
     if (changed) {
       state.cart.forEach(item => {
-        const product = [...PRODUCTS_DATA, ...CONSULTATION_PRODUCTS].find(p => p.id === item.productId);
-        Object.assign(item, getProductPricing(product, item.mode));
+        const product = getCatalogProducts().find(p => p.id === item.productId);
+        if (product) Object.assign(item, getProductPricing(product, item.mode));
       });
       renderProducts();
       updateCartUI();
@@ -817,23 +897,40 @@ function normalizeSearch(value) {
 }
 
 function getProductPricing(product, mode) {
-  if (mode === 'mayorista') return {
-    pricePerKg: product.pricePerKg, unitPrice: product.packageTotalPrice,
-    packageDesc: product.packageUnit
-  };
+  if (mode === 'mayorista') {
+    const consult = Boolean(product.wholesaleConsult || (product.consultationOnly && product.packageTotalPrice == null));
+    return {
+      pricePerKg: consult ? null : product.pricePerKg,
+      unitPrice: consult ? null : product.packageTotalPrice,
+      packageDesc: product.packageUnit,
+      unitLabel: (product.unit === 'g' ? 'kg' : product.unit === 'ml' ? 'litro' : (product.unit || 'kg'))
+    };
+  }
+  const consult = Boolean(product.retailConsult || (product.consultationOnly && product.retailTotal == null));
   // Envase cerrado (bidón): se vende completo, así que el total es precio por unidad × contenido
   // del envase (5 litros × $/litro). El resto se vende por la cantidad minorista de la planilla
-  // (1 kg, 1 frasco…). El total se calcula aquí una sola vez; el carrito solo lo multiplica por la cantidad.
-  const soldWhole = /^bid[oó]n/i.test(product.packageUnit || '');
-  const amount = soldWhole ? product.packageKg : (product.retailQuantity || 1);
+  // (1 kg, 1 frasco, 250 g…). El total se calcula aquí una sola vez; el carrito solo lo multiplica por la cantidad.
+  const rUnit = product.retailUnit || product.unit || 'kg';
+  const isSmallWeight = rUnit === 'g' || rUnit === 'ml';
+  const soldWhole = !isSmallWeight && /^bid[oó]n/i.test(product.packageUnit || '');
+  const hasExplicitPackQty = soldWhole && Number(product.retailQuantity) > 1;
+  const amount = soldWhole ? (hasExplicitPackQty ? product.retailQuantity : product.packageKg) : (product.retailQuantity || 1);
   // Un minorista vacío o en cero no es un precio válido: no se cotiza ni se vende.
-  const valid = product.retailTotal > 0 && product.retailPrice > 0;
-  const total = !valid ? null : soldWhole ? Math.round(product.retailPrice * amount * 100) / 100 : product.retailTotal;
-  const unit = product.unit || 'kg';
-  const unitLabel = amount !== 1 && ['litro', 'frasco', 'balde'].includes(unit) ? unit + 's' : unit;
+  const valid = !consult && product.retailTotal > 0 && (isSmallWeight || product.retailPrice > 0);
+  const total = !valid
+    ? null
+    : (soldWhole && !hasExplicitPackQty)
+      ? Math.round(product.retailPrice * amount * 100) / 100
+      : product.retailTotal;
+  const unitLabelPlural = amount !== 1 && ['litro', 'frasco', 'balde'].includes(rUnit) ? rUnit + 's' : rUnit;
+  const packageDesc = (!soldWhole || hasExplicitPackQty) && product.retailPresentation
+    ? product.retailPresentation
+    : `${amount} ${unitLabelPlural}`;
   return {
-    pricePerKg: valid ? product.retailPrice : null, unitPrice: total,
-    packageDesc: `${amount} ${unitLabel}`
+    pricePerKg: !valid ? null : (isSmallWeight ? product.retailTotal : product.retailPrice),
+    unitPrice: total,
+    packageDesc,
+    unitLabel: isSmallWeight ? `${amount} ${rUnit}` : rUnit
   };
 }
 
@@ -846,7 +943,7 @@ function pickupFor(mode) {
 }
 
 function syncModeContact() {
-  const link = document.querySelector('.floating-whatsapp-btn');
+  const link = typeof document.querySelector === 'function' ? document.querySelector('.floating-whatsapp-btn') : null;
   if (link) {
     link.href = `https://wa.me/${contactNumber(state.pricingMode)}?text=${encodeURIComponent(`Hola Frutas LAM! Quisiera hacer una consulta ${state.pricingMode}.`)}`;
     link.setAttribute('aria-label', `WhatsApp ${state.pricingMode}`);
@@ -870,7 +967,7 @@ function showToast(message) {
 
   const toast = document.createElement('div');
   toast.className = 'toast';
-  toast.innerHTML = `<span>✓</span><span>${message}</span>`;
+  toast.innerHTML = `<span>✓</span><span>${escapeStoreHtml(message)}</span>`;
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -887,7 +984,8 @@ function showToast(message) {
 const openContains = new Set();
 
 function setCategory(category) {
-  const valid = category === 'all' || PRODUCTS_DATA.some(product => product.category === category);
+  const products = getCatalogProducts();
+  const valid = category === 'all' || products.some(product => product.category === category);
   state.activeCategory = valid ? category : 'all';
   document.querySelectorAll('.filter-tab, .category-card').forEach(button => {
     const active = (button.dataset.filter || button.dataset.category) === state.activeCategory;
@@ -902,14 +1000,15 @@ function renderProducts() {
   const emptyState = document.getElementById('emptyState');
   if (!grid) return;
 
-  // Filtrado por categoría y búsqueda
-  const filtered = [...PRODUCTS_DATA, ...CONSULTATION_PRODUCTS].filter(product => {
+  // Filtrado por visibilidad, categoría y búsqueda
+  const filtered = getCatalogProducts().filter(product => {
+    if (product.active === false) return false;
     const matchCategory = state.activeCategory === 'all' || product.category === state.activeCategory;
     const q = normalizeSearch(state.searchQuery.trim());
     const matchSearch = !q ||
       normalizeSearch(product.name).includes(q) ||
       normalizeSearch(product.category).includes(q) ||
-      normalizeSearch(product.description).includes(q) ||
+      normalizeSearch(product.description || '').includes(q) ||
       normalizeSearch(product.contains || '').includes(q);
 
     return matchCategory && matchSearch;
@@ -935,15 +1034,26 @@ function renderProducts() {
     let subPriceInfo = '';
     let btnAddText = '';
 
-    const unitLabel = product.unit || 'kg';
-    const consultationOnly = product.consultationOnly && (!pricesReady || getProductPricing(product, state.pricingMode).unitPrice == null);
+    const safeId = escapeStoreHtml(product.id);
+    const safeName = escapeStoreHtml(product.name);
+    const safeImage = escapeStoreHtml(product.image || 'assets/logo-lam.png');
+    const safePackageUnit = escapeStoreHtml(product.packageUnit || '');
+    const outOfStock = product.inStock === false;
+
+    const pricing = getProductPricing(product, state.pricingMode);
+    const unitLabel = escapeStoreHtml(pricing.unitLabel || product.unit || 'kg');
+    const isConsultProduct = (
+      (isMayorista && (product.wholesaleConsult || (product.consultationOnly && product.packageTotalPrice == null))) ||
+      (!isMayorista && (product.retailConsult || (product.consultationOnly && product.retailTotal == null)))
+    );
+    const consultationOnly = isConsultProduct && (!pricesReady || pricing.unitPrice == null);
 
     if (consultationOnly) {
       mainPriceHtml = '<span class="price-pending">Consultar precio</span>';
-      subPriceInfo = `<div class="sub-pack-row">${product.packageUnit}</div>`;
+      subPriceInfo = `<div class="sub-pack-row">${escapeStoreHtml(isMayorista ? product.packageUnit : (pricing.packageDesc || product.packageUnit))}</div>`;
     } else if (!pricesReady) {
       mainPriceHtml = '<span class="price-pending">Cargando precios…</span>';
-      subPriceInfo = `<div class="sub-pack-row">${isMayorista ? `<strong>${product.packageUnit}</strong>` : 'Precio minorista'}</div>`;
+      subPriceInfo = `<div class="sub-pack-row">${isMayorista ? `<strong>${safePackageUnit}</strong>` : 'Precio minorista'}</div>`;
       btnAddText = 'Cargando';
     } else if (isMayorista) {
       // MODO MAYORISTA (Precios del folleto por kilo llevando caja)
@@ -955,39 +1065,72 @@ function renderProducts() {
       const wspRetailQuery = encodeURIComponent(`Hola Frutas LAM! Quisiera consultar el precio minorista para: ${product.name}`);
       const wspLink = `https://wa.me/${APP_CONFIG.retailWhatsappNumber}?text=${wspRetailQuery}`;
 
-      if (product.packageKg > 1) {
+      if (product.packageKg > 1 || product.unit === 'g' || product.unit === 'ml') {
+        const packWord = escapeStoreHtml(product.wholesalePackageLabel || (product.category === 'Mixes' ? 'bolsón' : product.unit === 'litro' ? 'bidón' : 'caja'));
         subPriceInfo = `
-          <div class="sub-pack-row"><strong>${product.packageUnit}</strong></div>
-          <div class="sub-total-box">Total ${product.wholesalePackageLabel || (product.category === 'Mixes' ? 'bolsón' : product.unit === 'litro' ? 'bidón' : 'caja')}: <strong>${formatARS(product.packageTotalPrice)}</strong></div>
+          <div class="sub-pack-row"><strong>${safePackageUnit}</strong></div>
+          <div class="sub-total-box">Total ${packWord}: <strong>${formatARS(product.packageTotalPrice)}</strong></div>
           <div class="sub-minorista-hint"><a href="${wspLink}" target="_blank" rel="noopener noreferrer">Consultar minorista</a></div>
         `;
       } else {
         subPriceInfo = `
-          <div class="sub-pack-row"><strong>${product.packageUnit}</strong></div>
+          <div class="sub-pack-row"><strong>${safePackageUnit}</strong></div>
           <div class="sub-total-box">Precio cerrado: <strong>${formatARS(product.packageTotalPrice)}</strong></div>
           <div class="sub-minorista-hint"><a href="${wspLink}" target="_blank" rel="noopener noreferrer">Consultar minorista</a></div>
         `;
       }
       btnAddText = 'Agregar';
     } else {
-      const pricing = getProductPricing(product, 'minorista');
       const available = pricing.unitPrice !== null;
-      mainPriceHtml = available
-        ? `<span class="primary-price">${formatARS(product.retailPrice)}</span><span class="price-unit">/ ${unitLabel}</span>`
-        : '<span class="price-pending">Consultar precio</span>';
-      subPriceInfo = `<div class="sub-pack-row">Venta x <strong>${pricing.packageDesc}</strong></div>`;
-      if (available) subPriceInfo += `<div class="sub-total-box">Total: <strong>${formatARS(pricing.unitPrice)}</strong></div>`;
+      const rUnit = product.retailUnit || product.unit || 'kg';
+      const isSmallWeight = rUnit === 'g' || rUnit === 'ml';
+
+      if (available && isSmallWeight) {
+        const baseRefUnit = rUnit === 'g' ? 'kg' : 'litro';
+        mainPriceHtml = `<span class="primary-price">${formatARS(product.retailTotal)}</span><span class="price-unit">/ ${unitLabel}</span>`;
+        subPriceInfo = `<div class="sub-pack-row"><strong>${escapeStoreHtml(pricing.packageDesc)}</strong></div>`;
+        if (product.retailPrice > 0) {
+          subPriceInfo += `<div class="sub-total-box">Ref: <strong>${formatARS(product.retailPrice)} / ${baseRefUnit}</strong></div>`;
+        }
+      } else {
+        mainPriceHtml = available
+          ? `<span class="primary-price">${formatARS(product.retailPrice)}</span><span class="price-unit">/ ${unitLabel}</span>`
+          : '<span class="price-pending">Consultar precio</span>';
+        subPriceInfo = `<div class="sub-pack-row">Venta x <strong>${escapeStoreHtml(pricing.packageDesc)}</strong></div>`;
+        if (available) subPriceInfo += `<div class="sub-total-box">Total: <strong>${formatARS(pricing.unitPrice)}</strong></div>`;
+      }
       btnAddText = available ? 'Agregar' : 'Sin precio';
     }
 
+    const actionHtml = outOfStock
+      ? `<a class="btn-add-cart btn-out-of-stock" href="https://wa.me/${contactNumber(state.pricingMode)}?text=${encodeURIComponent(`Hola Frutas LAM! Quería consultar cuándo vuelve a ingresar stock de ${product.name}.`)}" target="_blank" rel="noopener noreferrer">Consultar reposición</a>`
+      : consultationOnly
+      ? `<a class="btn-add-cart" href="https://wa.me/${contactNumber(state.pricingMode)}?text=${encodeURIComponent(`Hola Frutas LAM! Quisiera consultar el precio de ${product.name}.`)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>`
+      : `
+            <div class="qty-control" aria-label="Cantidad">
+              <button type="button" class="qty-btn btn-minus" data-id="${safeId}" aria-label="Restar 1">-</button>
+              <input type="text" class="qty-input" id="qty-${safeId}" value="1" readonly aria-label="Cantidad para ${safeName}">
+              <button type="button" class="qty-btn btn-plus" data-id="${safeId}" aria-label="Sumar 1">+</button>
+            </div>
+
+            <button type="button" class="btn-add-cart" data-id="${safeId}" ${!pricesReady || (!isMayorista && pricing.unitPrice === null) ? 'disabled' : ''} aria-label="${btnAddText} ${safeName}">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+              </svg>
+              <span>${btnAddText}</span>
+            </button>
+      `;
+
     return `
-      <article class="product-card" data-product-id="${product.id}">
-        <button type="button" class="product-img-box" data-zoom-id="${product.id}" aria-label="Ampliar foto de ${product.name}">
-          <img src="${product.image}" alt="${product.name}" loading="lazy" decoding="async" width="1254" height="1254">
+      <article class="product-card${outOfStock ? ' is-out-of-stock' : ''}" data-product-id="${safeId}">
+        <button type="button" class="product-img-box" data-zoom-id="${safeId}" aria-label="Ampliar foto de ${safeName}">
+          <img src="${safeImage}" alt="${safeName}" loading="lazy" decoding="async" width="1254" height="1254">
+          ${outOfStock ? '<span class="stock-status-pill">Sin stock</span>' : ''}
         </button>
 
         <div class="product-body">
-          <h3 class="product-name">${product.name}</h3>
+          <h3 class="product-name">${safeName}</h3>
 
           <div class="product-pricing-box">
             <div class="primary-price-line">
@@ -999,29 +1142,13 @@ function renderProducts() {
           </div>
 
           ${product.contains ? `
-          <details class="product-contains" data-contains-id="${product.id}"${openContains.has(product.id) ? ' open' : ''}>
+          <details class="product-contains" data-contains-id="${safeId}"${openContains.has(product.id) ? ' open' : ''}>
             <summary>Qué contiene</summary>
-            <p>${product.contains}</p>
+            <p>${escapeStoreHtml(product.contains)}</p>
           </details>` : ''}
 
           <div class="product-actions-row">
-            ${consultationOnly ? `
-              <a class="btn-add-cart" href="https://wa.me/${contactNumber(state.pricingMode)}?text=${encodeURIComponent(`Hola Frutas LAM! Quisiera consultar el precio de ${product.name}.`)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
-            ` : `
-            <div class="qty-control" aria-label="Cantidad">
-              <button type="button" class="qty-btn btn-minus" data-id="${product.id}" aria-label="Restar 1">-</button>
-              <input type="text" class="qty-input" id="qty-${product.id}" value="1" readonly aria-label="Cantidad para ${product.name}">
-              <button type="button" class="qty-btn btn-plus" data-id="${product.id}" aria-label="Sumar 1">+</button>
-            </div>
-
-            <button type="button" class="btn-add-cart" data-id="${product.id}" ${!pricesReady || (!isMayorista && getProductPricing(product, 'minorista').unitPrice === null) ? 'disabled' : ''} aria-label="${btnAddText} ${product.name}">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-              </svg>
-              <span>${btnAddText}</span>
-            </button>
-            `}
+            ${actionHtml}
           </div>
         </div>
       </article>
@@ -1033,8 +1160,12 @@ function renderProducts() {
 // GESTIÓN DEL CARRITO / COTIZADOR
 // =====================================================================
 function addToCart(productId, quantity) {
-  const product = [...PRODUCTS_DATA, ...CONSULTATION_PRODUCTS].find(p => p.id === productId);
+  const product = getCatalogProducts().find(p => p.id === productId);
   if (!product) return;
+  if (product.inStock === false) {
+    showToast('Este producto se encuentra temporalmente sin stock.');
+    return;
+  }
 
   quantity = Math.max(1, Math.min(999, Math.trunc(Number(quantity)) || 1));
   const mode = state.pricingMode; // 'mayorista' | 'minorista'
@@ -1062,7 +1193,7 @@ function addToCart(productId, quantity) {
       ...pricing,
       qty: quantity,
       image: product.image,
-      unit: product.unit || 'kg'
+      unit: pricing.unitLabel || product.unit || 'kg'
     });
   }
 
@@ -1279,6 +1410,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshPrices();
   });
+  window.addEventListener?.('storage', (event) => {
+    if (event.key && event.key.startsWith('frutas_lam_local_')) {
+      refreshPrices();
+    }
+  });
 
   // 1. Render inicial (Default: Mayorista)
   renderProducts();
@@ -1304,14 +1440,14 @@ document.addEventListener('DOMContentLoaded', () => {
       btnMinorista?.classList.remove('active');
       modeBanner?.classList.add('wholesale-active');
       if (modeInfoText) {
-        modeInfoText.textContent = 'Granel: caja de 10 kg. Mixes: bolsón de 5 kg. Cada ficha indica el precio por unidad y el total de la presentación.';
+        modeInfoText.textContent = liveSettings?.wholesaleBanner || 'Granel: caja de 10 kg. Mixes: bolsón de 5 kg. Cada ficha indica el precio por unidad y el total de la presentación.';
       }
     } else {
       btnMinorista?.classList.add('active');
       btnMayorista?.classList.remove('active');
       modeBanner?.classList.remove('wholesale-active');
       if (modeInfoText) {
-        modeInfoText.textContent = 'Precios minoristas por kg o unidad. Elegí la presentación y armá tu pedido.';
+        modeInfoText.textContent = liveSettings?.retailBanner || 'Precios minoristas por kg o unidad. Elegí la presentación y armá tu pedido.';
       }
     }
     renderProducts();
@@ -1407,7 +1543,7 @@ document.addEventListener('DOMContentLoaded', () => {
   productsGrid?.addEventListener('click', (e) => {
     const photoButton = e.target.closest('[data-zoom-id]');
     if (photoButton && photoDialog && !photoDialog.open) {
-      const product = [...PRODUCTS_DATA, ...CONSULTATION_PRODUCTS]
+      const product = getCatalogProducts()
         .find(item => item.id === photoButton.dataset.zoomId);
       if (!product) return;
       enlargedPhoto.src = product.image;
