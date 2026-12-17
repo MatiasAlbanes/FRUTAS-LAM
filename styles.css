@@ -2330,3 +2330,149 @@ button.product-img-box {
 .footer-admin-link:hover {
   opacity: 1;
 }
+
+/* ===================================================================
+   MASCOTA FRUTAS LAM
+   =================================================================== */
+.mascot-img {
+  display: block;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 8px 14px rgba(45, 28, 18, 0.14));
+  transition: transform 0.24s ease;
+}
+
+.mascot-catalog:hover,
+.mascot-wholesale:hover,
+.mascot-contact:hover,
+.mascot-footer:hover {
+  transform: translateY(-3px) rotate(-2deg);
+}
+
+/* 1. Cabecera del catálogo (visible al abrir la página) */
+.catalog-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mascot-catalog {
+  height: 64px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 8px rgba(45, 28, 18, 0.14));
+}
+
+/* 2. Estados vacíos (búsqueda sin resultados y pedido vacío) */
+.mascot-empty {
+  height: 116px;
+  margin: 0 auto 12px;
+}
+
+/* 3. Banner mayorista */
+.wholesale-simple-box {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  text-align: left;
+}
+
+.mascot-wholesale {
+  height: 152px;
+  flex-shrink: 0;
+  margin: -14px 0;
+  filter: drop-shadow(0 10px 18px rgba(45, 28, 18, 0.18));
+}
+
+/* 4. Sección de contacto */
+.contact-mini-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.contact-mini-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.mascot-contact {
+  height: 136px;
+  flex-shrink: 0;
+}
+
+/* 5. Firma en el footer */
+.footer-simple-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mascot-footer {
+  height: 42px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+}
+
+@media (max-width: 767px) {
+  .mascot-wholesale {
+    height: 124px;
+    margin: -8px 0;
+  }
+  .mascot-contact {
+    height: 116px;
+  }
+}
+
+@media (max-width: 639px) {
+  .catalog-top-bar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .catalog-title-wrap {
+    gap: 8px;
+  }
+  .mascot-catalog {
+    height: 46px;
+  }
+  .mascot-wholesale {
+    height: 104px;
+    margin: -4px 0;
+  }
+  .contact-mini-card {
+    flex-direction: column-reverse;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+  }
+  .contact-mini-body {
+    width: 100%;
+  }
+  .contact-mini-actions {
+    align-items: stretch;
+  }
+  .contact-mini-actions .btn {
+    width: 100%;
+  }
+  .mascot-contact {
+    height: 108px;
+  }
+}
+
+@media (max-width: 380px) {
+  .wholesale-simple-box {
+    flex-direction: column-reverse;
+    text-align: center;
+    gap: 14px;
+  }
+  .mascot-wholesale {
+    height: 108px;
+    margin: 0;
+  }
+}
+
